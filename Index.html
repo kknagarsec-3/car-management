@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Secured Society Parking Terminal</title>
+  <base target="_top">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+  <style>
+    /* COMPATIBILITY HIDE TRICK FOR GOOGLE APPS SCRIPT WRAPPERS */
+    .ndfHFb-c4sAaf-Abm7Z, .ndfHFb-c4sAaf-i5zZeb, iframe[src*="reportabuse"] { 
+      display: none !important; 
+    }
+    
+    /* SYSTEM STRUCTURAL FLEX LAYOUT FOR FIXED HEADER/FOOTER SCROLLING */
+    html, body {
+      height: 100%;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: hidden;
+      background-color: #f4f6f9; 
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+    
+    /* COMPACT HEADER APP BAR DESIGN (FIXED TOP) */
+    .header-banner { 
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 50px;
+      background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); 
+      color: white; 
+      display: flex;
+      align-items: center;
+      z-index: 1030;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1); 
+    }
+    .menu-trigger-btn { 
+      font-size: 0.85rem !important; 
+      padding: 4px 10px !important; 
+    }
+    
+    /* SCROLLABLE MAIN CONTENTS WINDOW WRAPPER */
+    .main-scrollable-content {
+      position: absolute;
+      top: 50px; 
+      bottom: 45px; 
+      left: 0;
+      right: 0;
+      overflow-y: auto;
+      padding: 15px 12px;
+      -webkit-overflow-scrolling: touch;
+    }
+    
+    .card { border: none; box-shadow: 0 4px 15px rgba(0,0,0,0.06); border-radius: 12px; }
+    .badge-guest { background-color: #dc3545; color: white; font-size: 0.9rem; }
+    
+    /* MATCHES OWNER BADGE BACKGROUND TO THE SLATE GRAY CAR PLATE NUMBER COLOR */
+    .badge-resident { background-color: #475569; color: white; font-size: 0.9rem; }
+
+    /* ENLARGED TOUCH TARGET CHANNELS FOR BETTER READING */
+    .action-container { width: 330px; min-width: 330px; }
+    .form-control-lg, .form-select-lg {
+      font-size: 1.1rem !important; 
+      padding: 10px 12px !important;
+    }
+    
+    /* TWO-LINE STACK ALIGNMENT SYSTEM */
+    .mobile-row-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+    }
+    .action-select { 
+      font-size: 1rem !important; 
+      height: 42px !important; 
+      width: 100% !important;
+      display: block !important;
+    }
+    .button-lane-stack {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      width: 100%;
+    }
+    
+    /* HIGH VISIBILITY SOFT SLATE CAR PLATE BADGE */
+    .car-badge-slate {
+      background-color: #475569 !important;
+      color: #ffffff !important;
+      font-size: 0.95rem !important;
+      font-weight: 600 !important;
+      padding: 6px 12px !important;
+      border-radius: 6px !important;
+      display: inline-block;
+      letter-spacing: 0.5px;
+    }
+    
+    /* RED VISIBILITY CAR PLATE BADGE MATCHING THE GUEST BADGE */
+    .car-badge-red {
+      background-color: #dc3545 !important;
+      color: #ffffff !important;
+      font-size: 0.95rem !important;
+      font-weight: 600 !important;
+      padding: 6px 12px !important;
+      border-radius: 6px !important;
+      display: inline-block;
+      letter-spacing: 0.5px;
+    }
+
+    .hidden-panel { display: none; }
+    
+    /* FIXED SOCIETY STICKY FOOTER BAR */
+    .society-footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 45px;
+      background-color: #ffffff;
+      border-top: 1px solid #e2e8f0;
+      padding: 10px 0;
+      font-size: 0.9rem;
+      color: #4a5568;
+      font-weight: 500;
+      z-index: 1030;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.03);
+    }
+
+    /* CUSTOM INDEPENDENT SLIDE OUT DRAWER */
+    .custom-sidebar {
+      position: fixed;
+      top: 0;
+      left: -350px; 
+      width: 350px;
+      height: 100%;
+      background-color: #f8f9fa;
+      box-shadow: 4px 0 15px rgba(0,0,0,0.15);
+      z-index: 2000;
+      transition: left 0.3s ease-in-out;
+      display: flex;
+      flex-direction: column;
+    }
+    .custom-sidebar.open { left: 0; }
+    .sidebar-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.4);
+      z-index: 1999;
+      display: none;
+    }
+    .sidebar-overlay.show { display: block; }
+    
+     /* ACCORDION TRIGGER HEADERS STYLE */
+    .accordion-header-btn {
+      width: 100%;
+      text-align: left;
+      background: #ffffff;
+      border: 1px solid rgba(0,0,0,0.08);
+      padding: 12px 15px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+      color: #212529;
+    }
+    .accordion-body-content {
+      display: none;
+      padding: 15px 5px;
+    }
+    
+    /* PAGINATION UI CONTROLLER TWEAKS */
+    .pagination-container-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 15px;
+      padding-top: 10px;
+      border-top: 1px solid #e2e8f0;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="sidebarOverlay" class="sidebar-overlay" onclick="toggleCustomSidebar(false)"></div>
+
+  <div class="header-banner">
+    <div class="container-fluid px-3 d-flex align-items-center justify-content-between">
+      <button class="btn btn-outline-light menu-trigger-btn" type="button" onclick="toggleCustomSidebar(true)">
+        <i class="bi bi-list"></i>
+      </button>
+      <h4 class="fw-bold mb-0 text-center d-none d-sm-block">KK Nagar Sec-3 Gate 1 & 2 Car Management</h4>
+      <h6 class="fw-bold mb-0 text-center d-block d-sm-none">Sec-3 Car Management</h6>
+      <div id="roleIndicator" class="badge bg-secondary text-white fw-bold px-2 py-2">Resident View</div>
+    </div>
+  </div>
+
+  <div class="main-scrollable-content">
+    
+    <div class="card p-3 mb-3 bg-white">
+      <div class="row align-items-center">
+        <div class="col">
+          <div class="input-group">
+            <span class="input-group-text bg-light border-end-0 text-secondary"><i class="bi bi-search"></i></span>
+            <input type="text" id="masterSearch" class="form-control form-control-lg border-start-0 ps-0" placeholder="Type Car Number, Name, House, or Gate No..." onkeyup="resetToPageOneAndRefresh()">
+            <button class="btn btn-primary btn-lg px-4" type="button" onclick="resetToPageOneAndRefresh()">Search</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DYNAMIC BROADCAST FIELD UPGRADE SYSTEM -->
+    <div class="card p-4 mb-3 border border-danger bg-white hidden-panel" id="broadcastModule">
+      <h5 class="text-danger fw-bold mb-2"><i class="bi bi-megaphone-fill"></i> Society General Broadcast</h5>
+      <div class="row g-2 mb-2">
+        <div class="col-md-12">
+          <select id="groupReason" class="form-select form-select-lg" aria-label="Select General Announcement" onchange="handleBroadcastSelectChange()">
+            <option value="blocking">🔒 Security Alert: Verify vehicle parking configurations layouts.</option>
+            <option value="utility">🚚 Utility Block: Clear Parking place immediately for maintenance.</option>
+            <option value="event">🎉 Event Alert: Due to Navratri park your vehicle outside for 9 days.</option>
+            <option value="custom">✍️ Custom Alert: Write custom society announcement message below...</option>
+          </select>
+        </div>
+      </div>
+      <div class="row g-2 mb-2">
+        <div class="col-md-12">
+          <textarea id="broadcastCustomMessage" class="form-control" rows="2" placeholder="Modify selected message or write your custom broadcast text here..."></textarea>
+        </div>
+      </div>
+      <div class="row g-2">
+        <div class="col-md-12 d-flex gap-1">
+          <button onclick="sendBroadcast('email')" id="broadcastEmailBtn" class="btn btn-danger w-100 btn-lg" type="button">Email All</button>
+          <button onclick="sendBroadcast('whatsapp')" class="btn btn-success w-100 btn-lg" type="button">WhatsApp Group</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card p-3 bg-white mb-4">
+      <h5 class="fw-bold mb-3 text-secondary"><i class="bi bi-card-list"></i> Gate 1 & 2 Vehicles Directory</h5>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead class="table-light">
+            <tr>
+              <th>Status</th>
+              <th>House (Gate)</th>
+              <th>Contact Details</th>
+              <th>Vehicle Number</th>
+              <th class="text-center" style="width: 330px;">Action Channels</th>
+            </tr>
+          </thead>
+          <tbody id="unifiedDirectoryBody">
+            <tr><td colspan="5" class="text-center text-muted">Pulling data pipeline variables...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      
+      <div class="pagination-container-row">
+        <button id="prevPageBtn" class="btn btn-sm btn-outline-primary px-3" onclick="navigatePaginationPage(-1)" disabled><i class="bi bi-chevron-left"></i> Previous</button>
+        <span id="pageProgressInfo" class="fw-bold text-secondary small">Page 1 of 1</span>
+        <button id="nextPageBtn" class="btn btn-sm btn-outline-primary px-3" onclick="navigatePaginationPage(1)" disabled>Next <i class="bi bi-chevron-right"></i></button>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="modal fade" id="notifyModal" tabindex="-1" aria-labelledby="notifyModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title fw-bold" id="notifyModalLabel"><i class="bi bi-send-check"></i> Choose Notification Channel</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4 text-center">
+          <p class="text-secondary mb-3">Select communication method for vehicle <strong id="modalTargetCar" class="text-dark"></strong>:</p>
+          <input type="hidden" id="modalIndex">
+          <input type="hidden" id="modalIsGuest">
+          
+          <div class="d-grid gap-2">
+            <button onclick="executeModalAlert('whatsapp')" class="btn btn-success btn-lg text-start px-4"><i class="bi bi-whatsapp me-2"></i> Send via WhatsApp</button>
+            <button onclick="executeModalAlert('sms')" class="btn btn-info btn-lg text-white text-start px-4"><i class="bi bi-chat-left-text ==-2"></i> Send via SMS</button>
+            <button id="modalEmailBtn" onclick="executeModalAlert('email')" class="btn btn-danger btn-lg text-start px-4"><i class="bi bi-envelope me-2"></i> Send via Email</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="society-footer">
+    <div><i class="bi bi-building border-end pe-2 me-2 text-primary"></i> Developed and Managed by Nirav</div>
+  </footer>
+
+  <div class="custom-sidebar" id="customSidebar">
+    <div class="p-3 bg-primary text-white d-flex border border-primary justify-content-between align-items-center">
+      <h5 class="fw-bold mb-0"><i class="bi bi-sliders"></i> Management Console</h5>
+      <button type="button" class="btn-close btn-close-white" onclick="toggleCustomSidebar(false)" aria-label="Close"></button>
+    </div>
+    <div class="p-3 flex-grow-1" style="overflow-y: auto;">
+      
+      <div class="mb-3">
+        <button class="accordion-header-btn" type="button" onclick="toggleAccordion('authBody', 'authSign')">
+          <span><i class="bi bi-person-lock text-primary me-2"></i>Admin Sign-In / Resident Mode</span>
+          <span id="authSign" class="fw-bold text-secondary">[ + ]</span>
+        </button>
+        <div id="authBody" class="accordion-body-content card p-3 bg-white mt-1 border border-primary border-2">
+          <div class="mb-2">
+            <input type="text" id="authMobile" class="form-control mb-2 form-control-lg" placeholder="Mobile No / House No">
+            <input type="password" id="authPin" class="form-control mb-2 form-control-lg" placeholder="Enter PIN (Leave blank if Resident)">
+          </div>
+          <button class="btn btn-primary w-100 btn-sm" type="button" onclick="validateAuthSession()">Apply Access Mode</button>
+          <div class="form-text mt-1 text-muted small">Residents: Type your House No. to handle checkout permissions.</div>
+        </div>
+      </div>
+
+      <div class="mb-3 hidden-panel" id="adminPanelWrapper">
+        <button class="accordion-header-btn" type="button" onclick="toggleAccordion('adminFormBody', 'adminSign')">
+          <span><i class="bi bi-plus-circle text-primary me-2"></i>Resident Registration Data</span>
+          <span id="adminSign" class="fw-bold text-secondary">[ + ]</span>
+        </button>
+        <div id="adminFormBody" class="accordion-body-content card p-3 bg-white mt-1 border border-top border-primary border-2">
+          <h6 class="fw-bold text-primary mb-2" id="formTitle">Add Resident Vehicle</h6>
+          <form id="vehicleForm">
+            <input type="hidden" id="resRowId">
+            <div class="row g-2">
+              <div class="col-6 mb-1"><label class="form-label mb-0 small fw-semibold">House No.</label><input type="text" id="houseNo" class="form-control form-control-lg" required></div>
+              <div class="col-6 mb-1"><label class="form-label mb-0 small fw-semibold">Gate No.</label><input type="text" id="gateNo" class="form-control form-control-lg" required placeholder="e.g. 1 or 2"></div>
+              <div class="col-12 mb-1"><label class="form-label mb-0 small fw-semibold">Owner Name</label><input type="text" id="personName" class="form-control form-control-lg" required></div>
+              <div class="col-12 mb-1"><label class="form-label mb-0 small fw-semibold">Contact No.</label><input type="text" id="contactNo" class="form-control form-control-lg" required></div>
+              <div class="col-12 mb-1"><label class="form-label mb-0 small fw-semibold">Car Number</label><input type="text" id="carNo" class="form-control form-control-lg" required></div>
+              <div class="col-12 mb-2"><label class="form-label mb-0 small fw-semibold">Car Model</label><input type="text" id="carCompany" class="form-control form-control-lg" required></div>
+              <div class="col-12 mb-2"><label class="form-label mb-0 small fw-semibold">Email Address</label><input type="email" id="emailAddress" class="form-control form-control-lg"></div>
+            </div>
+            <div class="form-check form-switch mb-2">
+              <input class="form-check-input" type="checkbox" role="switch" id="allowCall" checked>
+              <label class="form-check-label text-secondary small" for="allowCall">Allow direct calling</label>
+            </div>             
+                        
+            <!-- PRIVACY CHECKBOX ELEMENT IMPLEMENTATION FOR RECENT DATA MODIFICATION -->
+            <div class="form-check mb-3">
+              <input class="form-check-input" type="checkbox" id="showContactCheckbox" checked>
+              <label class="form-check-label text-dark small fw-semibold" for="showContactCheckbox">
+                Show Contact No. to public directory
+              </label>
+            </div>
+ 
+            <div class="d-flex gap-1">
+              <button type="submit" id="saveResBtn" class="btn btn-primary w-100 btn-sm">Save Vehicle</button>
+              <button type="button" id="cancelEditBtn" class="btn btn-light btn-sm w-50 border hidden-panel" onclick="resetFormState()">Cancel</button>
+            </div>
+          </form>
+          <div id="submitStatus" class="mt-2 small fw-bold text-success"></div>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <button class="accordion-header-btn" type="button" onclick="toggleAccordion('guestFormBody', 'guestSign')">
+          <span><i class="bi bi-people-fill text-success me-2"></i>Register Temporary Guest</span>
+          <span id="guestSign" class="fw-bold text-secondary">[ + ]</span>
+        </button>
+        <div id="guestFormBody" class="accordion-body-content card p-3 bg-white mt-1 border border-top border-success border-2">
+          <form id="guestForm">
+            <div class="mb-2"><label class="form-label mb-0 small fw-semibold">Guest Car Number</label><input type="text" id="guestCarNo" class="form-control form-control-lg" required placeholder="e.g. GJ18EF1234"></div>
+            <div class="mb-2">
+              <label class="form-label mb-0 small fw-semibold">Host House No.</label>
+              <select id="guestHostHouse" class="form-select form-select-lg" required onchange="autoFillHostDetails()">
+                <option value="">-- Select House --</option>
+              </select>
+            </div>
+            <div class="mb-2"><label class="form-label mb-0 small fw-semibold">Host Gate No.</label><input type="text" id="guestHostGate" class="form-control form-control-lg bg-light" readonly required></div>
+            <div class="mb-2"><label class="form-label mb-0 small fw-semibold">Host Name</label><input type="text" id="guestHostName" class="form-control form-control-lg bg-light" readonly required></div>
+            <div class="mb-3"><label class="form-label mb-0 small fw-semibold">Host Contact</label><input type="text" id="guestHostContact" class="form-control form-control-lg bg-light" readonly required></div>
+            <button type="submit" class="btn btn-success w-100 btn-sm">Log Guest Vehicle</button>
+          </form>
+          <div id="guestSubmitStatus" class="mt-2 small fw-bold text-success"></div>
+        </div>
+      </div>
+
+    </div>
+    
+    <div class="p-2 bg-primary text-white text-center small border-top border-secondary border-opacity-25">
+      <i class="bi bi-info-circle"></i> Version 1.0
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    var cachedResidentMap = {};
+    var currentRoleStatus = "RESIDENT";
+    var currentAllowedHouses = "None";
+    var currentAllowedGates = "None";
+    var globalResidentsCache = []; 
+    var globalGuestsCache = [];
+    var notificationModalInstance = null;
+    
+    /* NEW CLIENT-SIDE PAGINATION CONFIGURATION ENGINE */
+    var itemsPerPageLimit = 10;  // Sets exact visible rows per page limit
+    var currentPaginationPage = 1;
+    var rawCombinedRecordsList = [];
+
+    window.onload = function() {
+      notificationModalInstance = new bootstrap.Modal(document.getElementById('notifyModal'));
+      handleBroadcastSelectChange(); // Initialize broadcast textbox with selected values
+      refreshDashboardData();
+    };
+
+    function toggleCustomSidebar(open) {
+      var sidebar = document.getElementById('customSidebar');
+      var overlay = document.getElementById('sidebarOverlay');
+      if(open) {
+        sidebar.classList.add('open');
+        overlay.classList.add('show');
+      } else {
+        sidebar.classList.remove('open');
+        overlay.classList.remove('show');
+      }
+    }
+
+    function toggleAccordion(bodyId, signId) {
+      var body = document.getElementById(bodyId);
+      var sign = document.getElementById(signId);
+      if(body.style.display === "block") {
+        body.style.display = "none";
+        sign.innerText = "[ + ]";
+      } else {
+        body.style.display = "block";
+        sign.innerText = "[ - ]";
+      }
+    }
+    
+    /* DYNAMIC BROADCAST TEXT HANDLER ENGINE */
+    function handleBroadcastSelectChange() {
+      var select = document.getElementById('groupReason');
+      var textarea = document.getElementById('broadcastCustomMessage');
+      if(select.value === "custom") {
+        textarea.value = "";
+        textarea.focus();
+      } else {
+        // Clean out prefix emojis before populating raw broadcast lines
+        textarea.value = select.options[select.selectedIndex].text.replace(/^[^\s]+\s/, "");
+      }
+    }
+
+    function validateAuthSession() {
+      var mobile = document.getElementById('authMobile').value.trim();
+      var pin = document.getElementById('authPin').value.trim();
+      
+      if(!mobile) return;
+      
+      if(!pin) {
+        currentRoleStatus = "RESIDENT";
+        currentAllowedHouses = mobile; 
+        currentAllowedGates = "None";
+        document.getElementById('roleIndicator').innerText = "House " + mobile + " Active View";
+        document.getElementById('roleIndicator').className = "badge bg-info text-dark fw-bold px-3 py-2";
+        document.getElementById('adminPanelWrapper').classList.add('hidden-panel');
+        document.getElementById('broadcastModule').classList.add('hidden-panel');
+        resetToPageOneAndRefresh();
+        toggleCustomSidebar(false);
+        return;
+      }
+      
+      google.script.run.withSuccessHandler(function(access) {
+        currentRoleStatus = access.status;
+        currentAllowedHouses = access.allowedHouses;
+        currentAllowedGates = access.allowedGates;
+        
+        var indicator = document.getElementById('roleIndicator');
+        indicator.innerText = "Mode: " + access.userLabel;
+        
+        if(access.status === "ADMIN" || access.status === "SUBADMIN") {
+          document.getElementById('adminPanelWrapper').classList.remove('hidden-panel');
+          document.getElementById('broadcastModule').classList.remove('hidden-panel');
+          indicator.className = "badge bg-success text-white fw-bold px-3 py-2";          
+
+        } else {
+          document.getElementById('adminPanelWrapper').classList.add('hidden-panel');
+          document.getElementById('broadcastModule').classList.add('hidden-panel');
+          indicator.className = "badge bg-secondary text-white fw-bold px-3 py-2";
+          if (access.status === "INVALID") alert("Error: Invalid Mobile or Secure PIN code!");
+        }
+        resetToPageOneAndRefresh();
+        if(access.status !== "INVALID") toggleCustomSidebar(false);
+      }).verifySessionAccess(mobile, pin);
+    }
+
+    function resetToPageOneAndRefresh() {
+      currentPaginationPage = 1;
+      refreshDashboardData();
+    }
+
+    function refreshDashboardData() {
+      var query = document.getElementById('masterSearch').value;
+      var mobile = document.getElementById('authMobile').value.trim();
+      var pin = document.getElementById('authPin').value.trim();
+
+      google.script.run.withSuccessHandler(function(data) {
+        globalResidentsCache = data.residents; 
+        globalGuestsCache = data.guests;
+        buildHostDropdown(data.residents);
+        // Assemble records inside master sequence stack
+        compileCombinedRecordsData();
+      }).getUnifiedDashboardData(query, mobile, pin);
+    }
+
+    function buildHostDropdown(residents) {
+      var dropdown = document.getElementById('guestHostHouse');
+      var currentSelection = dropdown.value;
+      dropdown.innerHTML = '<option value="">-- Select House --</option>';
+      cachedResidentMap = {};
+
+      var uniqueHouses = [];
+      residents.forEach(function(r) {
+        cachedResidentMap[r.houseNo] = { name: r.personName, contact: r.contactNo, gate: r.gateNo };
+        if(!uniqueHouses.includes(r.houseNo)) uniqueHouses.push(r.houseNo);
+      });
+      uniqueHouses.sort();
+
+      uniqueHouses.forEach(function(h) {
+        var opt = document.createElement('option');
+        opt.value = h; opt.innerText = "House " + h;
+        dropdown.appendChild(opt);
+      });
+      if(currentSelection && cachedResidentMap[currentSelection]) dropdown.value = currentSelection;
+    }
+
+    function autoFillHostDetails() {
+      var selectedHouse = document.getElementById('guestHostHouse').value;
+      if (selectedHouse && cachedResidentMap[selectedHouse]) {
+        document.getElementById('guestHostName').value = cachedResidentMap[selectedHouse].name;
+        document.getElementById('guestHostContact').value = cachedResidentMap[selectedHouse].contact;
+        document.getElementById('guestHostGate').value = cachedResidentMap[selectedHouse].gate;
+      } else {
+        document.getElementById('guestHostName').value = "";
+        document.getElementById('guestHostContact').value = "";
+        document.getElementById('guestHostGate').value = "";
+      }
+    }
+
+    function combineDateCleanFormat(timestampStr) {
+      if(!timestampStr) return "";
+      if(!timestampStr.includes("GMT")) return timestampStr;
+      try {
+        var d = new Date(timestampStr);
+        if (isNaN(d.getTime())) return timestampStr;
+        var day = String(d.getDate()).padStart(2, '0');
+        var month = String(d.getMonth() + 1).padStart(2, '0');
+        var year = d.getFullYear();
+        var hours = String(d.getHours()).padStart(2, '0');
+        var minutes = String(d.getMinutes()).padStart(2, '0');
+        return day + "-" + month + "-" + year + " " + hours + ":" + minutes;
+      } catch(e) {
+        return timestampStr;
+      }
+    }
+
+    /* ASSEMBLES DATA ARRAYS AND CONTROLS PAGINATION SLICES */
+    function compileCombinedRecordsData() {
+      rawCombinedRecordsList = [];
+      
+      // 1. Queue Active Temporary Guests
+      globalGuestsCache.forEach(function(g, index) {
+        rawCombinedRecordsList.push({ type: 'GUEST', index: index, data: g });
+      });
+      
+      // 2. Queue Registered Resident Owners
+      globalResidentsCache.forEach(function(r, index) {
+        rawCombinedRecordsList.push({ type: 'RESIDENT', index: index, data: r });
+      });
+
+      renderPaginatedTableFrame();
+    }
+
+    function renderPaginatedTableFrame() {
+      var tbody = document.getElementById('unifiedDirectoryBody');
+      tbody.innerHTML = "";
+
+      var totalRecords = rawCombinedRecordsList.length;
+      var totalPages = Math.ceil(totalRecords / itemsPerPageLimit) || 1;
+
+      // Bound configurations checking constraints
+      if(currentPaginationPage > totalPages) currentPaginationPage = totalPages;
+      if(currentPaginationPage < 1) currentPaginationPage = 1;
+  
+      // Update structural labels dynamically
+      document.getElementById('pageProgressInfo').innerText = "Page " + currentPaginationPage + " of " + totalPages;
+      document.getElementById('prevPageBtn').disabled = (currentPaginationPage === 1);
+      document.getElementById('nextPageBtn').disabled = (currentPaginationPage === totalPages);
+
+      if(totalRecords === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted">No scoped results mapped.</td></tr>';
+        return;
+      }
+
+      // Extract precise segment row configurations using current index variables
+      var startIndex = (currentPaginationPage - 1) * itemsPerPageLimit;
+      var endIndex = Math.min(startIndex + itemsPerPageLimit, totalRecords);
+
+      for (var i = startIndex; i < endIndex; i++) {
+        var rowItem = rawCombinedRecordsList[i];
+        var tr = document.createElement('tr');
+
+        // NEW DESIGN MATCH: Guest Car Numbers display matching their red background context badges
+        if(rowItem.type === 'GUEST') {
+          tr.className = "table-danger-subtle";
+          var buttons = buildAlertButtonGroup(rowItem.index, true, rowItem.data.hostHouseNo, rowItem.data.hostGateNo, rowItem.data.guestCarNo);
+          var cleanTime = combineDateCleanFormat(rowItem.data.arrivalTime);
+          
+          // GUEST: Always visible to everyone according to rule metrics
+          tr.innerHTML = `
+            <td><span class="badge badge-guest"><i class="bi bi-people-fill"></i> Guest</span></td>
+            <td><strong>H: ${rowItem.data.hostHouseNo}</strong> <span class="text-muted text-small">(G-${rowItem.data.hostGateNo})</span></td>
+            <td><div class="fw-bold">${rowItem.data.hostName}</div><small class="text-secondary">${rowItem.data.hostContact}</small></td>
+            <td><span class="car-badge-red mb-1">${rowItem.data.guestCarNo}</span><div class="text-muted small">${cleanTime}</div></td>
+            <td class="action-container text-center text-nowrap">${buttons}</td>  
+          `;
+        } else {
+          var buttons = buildAlertButtonGroup(rowItem.index, false, rowItem.data.houseNo, rowItem.data.gateNo, rowItem.data.rowId);
+                    
+          // PRIVACY MASKING EVALUATOR ENFORCEMENT
+          var displayContact = "Locked/Private";
+          // If explicitly allowed by checked data, or if currently logged operator is absolute System Super-Admin
+          if(rowItem.data.allowCall || currentRoleStatus === "ADMIN") {
+             displayContact = rowItem.data.contactNo;
+          } else {
+             // Mask numbers from public/sub-admin visibility securely
+             var rawPhone = String(rowItem.data.contactNo);
+             if(rawPhone.length > 4) {
+               displayContact = rawPhone.substring(0, 4) + "******";
+             }
+          }
+
+          tr.innerHTML = `
+            <td><span class="badge badge-resident"><i class="bi bi-house-door"></i> Owner</span></td>
+            <td><strong>H: ${rowItem.data.houseNo}</strong> <span class="text-muted text-small">(G-${rowItem.data.gateNo})</span></td>
+            <td><div class="fw-bold">${rowItem.data.personName}</div><small class="text-secondary">${displayContact}</small></td>
+            <td><span class="car-badge-slate mb-1">${rowItem.data.carNo}</span><div class="text-muted small">${rowItem.data.carCompany}</div></td>
+            <td class="action-container text-center text-nowrap">${buttons}</td>  
+          `;
+        }
+        tbody.appendChild(tr);
+      }
+    }
+
+    // Handles execution commands when tracking navigation parameters
+    function navigatePaginationPage(direction) {
+      currentPaginationPage += direction;
+      renderPaginatedTableFrame();
+    }
+
+    function buildAlertButtonGroup(index, isGuest, targetHouse, targetGate, actionIdentifier) {
+      var item = isGuest ? globalGuestsCache[index] : globalResidentsCache[index];
+      var phone = isGuest ? item.hostContact : item.contactNo;
+      // Super-Admins skip local layout flag rules, normal users check direct call variable permissions
+      var allowCall = (currentRoleStatus === "ADMIN") ? true : (isGuest ? false : item.allowCall);
+ 
+      // ROW 1: Drops details down onto an individual block line perfectly 
+      var selectBoxRow = '<div class="w-100 mb-1"><select id="reason_' + (isGuest ? 'g_' : 'r_') + index + '" class="form-select form-select-sm action-select">' +
+                   '<option value="blocking">🚗 Blocking</option><option value="lights">💡 Lights ON</option>' +
+                   '<option value="window">🪟 Window Open</option><option value="wrong">🅿️ Wrong Slot</option></select></div>';
+      
+      // ROW 2: Maps controls elements into alignment spaces
+      var notifyBtn = phone ? '<button onclick="openNotificationModal(' + index + ', ' + isGuest + ')" class="btn btn-warning" type="button"><i class="bi bi-bell-fill"></i> Notify</button>' : '';
+      // FIXED PARENT ESCAPE REDIRECTION TARGET PROTOCOL TO INSTANTLY TRIGGER TELEPHONY OVERLAYS
+      var callBtn = (allowCall && phone) ? '<button onclick="triggerPhoneDialer(\'' + phone + '\')" class="btn btn-primary" type="button"><i class="bi bi-telephone"></i> Call</button>' : '';
+
+      var isAuthorized = false;
+      if (currentRoleStatus === "ADMIN") {
+        isAuthorized = true;
+      } else if (currentRoleStatus === "SUBADMIN") {
+        var gateOk = currentAllowedGates.toLowerCase() === "all" || currentAllowedGates.split(",").map(function(s){return s.trim();}).includes(String(targetGate));
+        var houseOk = currentAllowedHouses.toLowerCase() === "all" || currentAllowedHouses.split(",").map(function(s){return s.trim();}).includes(String(targetHouse));
+        if (gateOk && houseOk) isAuthorized = true;
+      }
+
+      var isHostResident = isGuest && (String(currentAllowedHouses).trim() === String(targetHouse).trim());
+      var modifications = "";
+
+      if (isAuthorized || isHostResident) {
+        if (isGuest) {
+          modifications = '<button onclick="checkoutGuest(\'' + actionIdentifier + '\')" class="btn btn-outline-danger" type="button">Left</button>';
+        } else if (isAuthorized) {
+          modifications = '<button onclick="initiateEditResident(' + actionIdentifier + ')" class="btn btn-outline-secondary" type="button"><i class="bi bi-pencil"></i></button>' +
+                    '<button onclick="deleteResident(' + actionIdentifier + ')" class="btn btn-outline-dark" type="button"><i class="bi bi-trash"></i></button>';
+        }
+      }
+
+      return '<div class="mobile-row-stack">' + 
+                selectBoxRow + 
+                '<div class="button-lane-stack"><div class="btn-group btn-group-sm w-100">' + notifyBtn + callBtn + '</div>' + 
+                (modifications !== "" ? modifications : '') + '</div>' +
+             '</div>';
+    }
+
+    // =========================================================================
+    // MOBILE TELEPHONE DIALER RESOLUTION ENGINE (IFRAME BREAKOUT)
+    // =========================================================================
+    // To bypass Google Apps Script's sandboxed iframe restrictions on mobile devices,
+    // we create a temporary invisible anchor link. By using target="_top" or target="_blank",
+    // mobile browsers treat this as an explicit user click action, triggering the 
+    // device's native phone dialer app (Phone Dialer/Call Screen) successfully.
+    function triggerPhoneDialer(phoneNo) {
+      if(!phoneNo) return;
+      var cleanNo = phoneNo.replace(/[^0-9+]/g, "");
+      
+      var dialLink = document.createElement('a');
+      dialLink.href = 'tel:' + cleanNo;
+      dialLink.target = '_blank'; // Allows mobile browser to route outside the Google sandbox frame
+      dialLink.rel = 'noopener noreferrer';
+      document.body.appendChild(dialLink);
+      dialLink.click();
+      document.body.removeChild(dialLink);
+    }
+
+    function openNotificationModal(index, isGuest) {
+      var item = isGuest ? globalGuestsCache[index] : globalResidentsCache[index];
+      var carNo = isGuest ? item.guestCarNo : item.carNo;
+      var email = !isGuest ? (item.emailAddress || "").trim() : "";
+
+      document.getElementById('modalIndex').value = index;
+      document.getElementById('modalIsGuest').value = isGuest;
+      document.getElementById('modalTargetCar').innerText = carNo;
+      
+      var emailBtn = document.getElementById('modalEmailBtn');
+      if (email === "") {
+        emailBtn.style.display = "none";
+      } else {
+        emailBtn.style.display = "block";
+      }
+      notificationModalInstance.show();
+    }
+
+    function executeModalAlert(channel) {
+      var index = parseInt(document.getElementById('modalIndex').value);
+      var isGuest = document.getElementById('modalIsGuest').value === "true";
+      
+      var item = isGuest ? globalGuestsCache[index] : globalResidentsCache[index];
+      var name = isGuest ? item.hostName : item.personName;
+      var carNo = isGuest ? item.guestCarNo : item.carNo;
+      var phone = isGuest ? item.hostContact.replace(/[^0-9]/g, "") : item.contactNo.replace(/[^0-9]/g, "");
+      var email = !isGuest ? item.emailAddress : "";
+
+      var elementId = (isGuest ? 'g_' : 'r_') + index;
+      var key = document.getElementById('reason_' + elementId).value;
+      
+      var txtMap = {
+        "blocking": "is currently blocking my car. Kindly move it at the earliest.",
+        "lights": "has its headlights left ON. Please turn them off.",
+        "window": "has its windows open. Close immediately for safety.",
+        "wrong": "is parked in wrong place. Kindly shift it."
+      };
+      var customMessage = "Hello " + name + ", your vehicle (" + carNo + ") " + txtMap[key];
+
+      notificationModalInstance.hide();
+
+      if (channel === 'whatsapp') {
+        window.open("https://wa.me/" + phone + "?text=" + encodeURIComponent(customMessage), '_blank');
+      } else if (channel === 'sms') {
+        window.open("sms:" + phone + "?body=" + encodeURIComponent(customMessage), '_blank');
+      } else if (channel === 'email') {
+        var btn = document.getElementById('emailBtn_' + elementId); 
+        if(btn) btn.disabled = true;
+        google.script.run.withSuccessHandler(function(res) { alert(res); if(btn) btn.disabled = false; }).triggerEmailAlert(name, carNo, txtMap[key], email);
+      }
+    }
+
+    /* REDESIGNED DYNAMIC BROADCAST INTERACTION PIPELINE */
+    function sendBroadcast(mode) {
+      var txt = document.getElementById('broadcastCustomMessage').value.trim();
+      if(!txt) { alert("Error: Announcement text field cannot be empty!"); return; }
+      
+      var select = document.getElementById('groupReason');
+      var prefix = select.value === "blocking" ? "⚠️ SECURITY ALERT:\n" : (select.value === "utility" ? "🚚 UTILITY NOTICE:\n" : "🎉 FESTIVAL EVENT ALERT:\n");
+      var fullBroadcastString = prefix + txt;
+
+      if (mode === 'email') {
+        var btn = document.getElementById('broadcastEmailBtn'); btn.disabled = true;
+        google.script.run.withSuccessHandler(function(res){ alert(res); btn.disabled = false; }).triggerGroupEmailAlert(fullBroadcastString);
+      } else {
+        window.open("https://wa.me/?text=" + encodeURIComponent(fullBroadcastString), '_blank');
+      }
+    }
+
+    function initiateEditResident(rowId) {
+      var matched = globalResidentsCache.find(function(r) { return r.rowId == rowId; });
+      if(matched) {
+        document.getElementById('resRowId').value = matched.rowId;
+        document.getElementById('houseNo').value = matched.houseNo;
+        document.getElementById('gateNo').value = matched.gateNo;
+        document.getElementById('carNo').value = matched.carNo;
+        document.getElementById('personName').value = matched.personName;
+        document.getElementById('contactNo').value = matched.contactNo;
+        document.getElementById('carCompany').value = matched.carCompany;
+        document.getElementById('emailAddress').value = matched.emailAddress;
+        // Map current privacy toggle flags state to checkbox fields
+        document.getElementById('allowCall').checked = matched.allowCall;
+        document.getElementById('showContactCheckbox').checked = matched.allowCall;
+        
+        document.getElementById('formTitle').innerText = "Edit Resident Vehicle";
+        document.getElementById('saveResBtn').className = "btn btn-warning w-100 btn-sm";
+        document.getElementById('saveResBtn').innerText = "Update Vehicle";
+        document.getElementById('cancelEditBtn').classList.remove('hidden-panel');
+        
+        toggleCustomSidebar(true);
+      }
+    }
+
+    function resetFormState() {
+      document.getElementById('vehicleForm').reset();
+      document.getElementById('resRowId').value = "";
+      document.getElementById('formTitle').innerText = "Add Resident Vehicle";
+      document.getElementById('saveResBtn').className = "btn btn-primary w-100 btn-sm";
+      document.getElementById('saveResBtn').innerText = "Save Vehicle";
+      document.getElementById('cancelEditBtn').classList.add('hidden-panel');
+      document.getElementById('submitStatus').innerText = "";
+    }
+
+    document.getElementById('vehicleForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      var mobile = document.getElementById('authMobile').value.trim();
+      var pin = document.getElementById('authPin').value.trim();
+
+      // Synchronize switch toggle and the new checkbox field to same sheet variable array hook
+      var isDirectCallAllowed = document.getElementById('allowCall').checked && document.getElementById('showContactCheckbox').checked;
+
+      var data = {
+        rowId: document.getElementById('resRowId').value,
+        houseNo: document.getElementById('houseNo').value,
+        gateNo: document.getElementById('gateNo').value,
+        personName: document.getElementById('personName').value,
+        contactNo: document.getElementById('contactNo').value,
+        emailAddress: document.getElementById('emailAddress').value,
+        carNo: document.getElementById('carNo').value,
+        carCompany: document.getElementById('carCompany').value,
+        allowCall: isDirectCallAllowed
+      };
+
+      document.getElementById('submitStatus').innerText = "Processing...";
+
+      google.script.run.withSuccessHandler(function(res) {
+        document.getElementById('submitStatus').innerText = "✓ Vehicle Successfully Saved!";
+        setTimeout(function() {
+          resetFormState();
+          refreshDashboardData();
+          toggleCustomSidebar(false);
+        }, 1500);
+      }).withFailureHandler(function(err) {
+        alert(err.message);
+        document.getElementById('submitStatus').innerText = "";
+      }).addVehicleRecord(data, mobile, pin);
+    });
+
+    function deleteResident(rowId) {
+      if(!confirm("Permanently delete this resident vehicle profile entry?")) return;
+      var mobile = document.getElementById('authMobile').value.trim();
+      var pin = document.getElementById('authPin').value.trim();
+      google.script.run.withSuccessHandler(function(res) { 
+        refreshDashboardData(); 
+        alert(res);
+      }).withFailureHandler(function(err) {
+        alert(err.message);
+      }).deleteVehicleRecord(rowId, mobile, pin);
+    }
+
+    document.getElementById('guestForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      var mobile = document.getElementById('authMobile').value.trim();
+      var pin = document.getElementById('authPin').value.trim();
+      var data = {
+        guestCarNo: document.getElementById('guestCarNo').value,
+        hostHouseNo: document.getElementById('guestHostHouse').value,
+        hostGateNo: document.getElementById('guestHostGate').value,
+        hostName: document.getElementById('guestHostName').value,
+        hostContact: document.getElementById('guestHostContact').value
+      };
+
+      document.getElementById('guestSubmitStatus').innerText = "Processing Check-In...";
+
+      google.script.run.withSuccessHandler(function(res) {
+        document.getElementById('guestSubmitStatus').innerText = "✓ Guest Car Registered Successfully!";
+        setTimeout(function() {
+          document.getElementById('guestForm').reset();
+          document.getElementById('guestSubmitStatus').innerText = "";
+          refreshDashboardData();
+          toggleCustomSidebar(false);
+        }, 1500);
+      }).addGuestRecord(data, mobile, pin);
+    });
+
+    function checkoutGuest(carNo) {
+      if(!confirm("Check out visitor car " + carNo + "?")) return;
+      var mobile = document.getElementById('authMobile').value.trim();
+      var pin = document.getElementById('authPin').value.trim();
+      google.script.run.withSuccessHandler(function(res) { refreshDashboardData(); }).removeGuestRecord(carNo, mobile, pin);
+    }
+  </script>
+</body>
+</html>
